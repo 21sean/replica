@@ -39,8 +39,9 @@
 - Console commands now reject shell metacharacters (`;`, `&`, `|`, `<`, `>`,
   backticks, `$(`, newlines), closing the chaining bypass of the runtime
   allowlist
+- `safeJoin` and command allowlist reject null bytes in path and command input
 
-## 0.1.0 — 2026-07-07
+## 0.1.0 - 2026-07-07
 
 Initial release.
 

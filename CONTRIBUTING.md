@@ -1,7 +1,7 @@
 # Contributing
 
 Thanks for taking an interest in Replica. The project optimizes for smallness
-and legibility — the whole backend should stay readable in one sitting.
+and legibility: the whole backend should stay readable in one sitting.
 
 ## Ground rules
 
@@ -18,7 +18,7 @@ and legibility — the whole backend should stay readable in one sitting.
 git clone https://github.com/21sean/replica.git
 cd replica
 npm run dev        # server with auto-restart on change
-npm test           # full suite — must pass before you open a PR
+npm test           # full suite; must pass before you open a PR
 ```
 
 You'll want Ollama running with a chat model for manual testing, but the test
@@ -30,7 +30,7 @@ suite itself mocks Ollama and runs anywhere.
   `'use strict'` CommonJS modules with a short header comment stating the
   module's responsibility.
 - New behavior needs tests. The agent parser in particular has chunk-boundary
-  tests that feed input one character at a time — if you touch the parser, keep
+  tests that feed input one character at a time. If you touch the parser, keep
   those green and add cases for whatever you changed.
 - Keep commits focused, in imperative mood, with a scope prefix when it helps:
   `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `ci:`, `chore:`.
@@ -38,6 +38,6 @@ suite itself mocks Ollama and runs anywhere.
 
 ## Reporting bugs
 
-Open an issue with your OS, Node version, the model you were using, and — for
-agent misbehavior — the contents of the project's `.replica/chat.json` if you
+Open an issue with your OS, Node version, the model you were using, and (for
+agent misbehavior) the contents of the project's `.replica/chat.json` if you
 can share it.
