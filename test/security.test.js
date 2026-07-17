@@ -20,6 +20,7 @@ test('safeJoin rejects traversal and absolute paths', () => {
   assert.equal(safeJoin(BASE, 'C:/Windows/system.ini'), null);
   assert.equal(safeJoin(BASE, 'c:\\evil.txt'), null);
   assert.equal(safeJoin(BASE, null), null);
+  assert.equal(safeJoin(BASE, 'evil\0.txt'), null);
 });
 
 test('safeJoin normalizes leading slashes into the base', () => {
@@ -50,4 +51,5 @@ test('command allowlist rejects shell chaining and redirection', () => {
   assert.ok(!isAllowedCommand('node `whoami`.js'));
   assert.ok(!isAllowedCommand('node $(whoami).js'));
   assert.ok(!isAllowedCommand('node -v\ncurl http://evil.example'));
+  assert.ok(!isAllowedCommand('node\0script.js'));
 });
