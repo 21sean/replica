@@ -3,7 +3,7 @@
   'use strict';
 
   // fade-in-up on scroll: elements with .sv animate when they enter the viewport
-  var io = new IntersectionObserver(function (entries) {
+  const io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
       if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
     });
@@ -11,9 +11,9 @@
   document.querySelectorAll('.sv:not(.in)').forEach(function (el) { io.observe(el); });
 
   // nav gains a hairline shadow once the page scrolls
-  var nav = document.getElementById('nav');
+  const nav = document.getElementById('nav');
   if (nav) {
-    var onScroll = function () { nav.classList.toggle('scrolled', window.scrollY > 8); };
+    const onScroll = function () { nav.classList.toggle('scrolled', window.scrollY > 8); };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
   }

@@ -44,7 +44,7 @@ test('claude splitMessages joins system messages and labels the transcript', () 
   assert.match(userPrompt, /## USER\nadd dark mode$/);
 });
 
-test('provider registry lists ollama-shaped ids and merges providers', async () => {
+test('provider registry lists ollama-shaped ids and merges providers', () => {
   const providers = require('../lib/providers');
   // claude catalog carries namespaced ids + provider tag
   const cm = claude.listModels();

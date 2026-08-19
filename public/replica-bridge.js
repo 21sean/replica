@@ -21,7 +21,7 @@
   });
 
   window.addEventListener('unhandledrejection', function (e) {
-    var r = e.reason;
+    const r = e.reason;
     report('Unhandled promise rejection: ' + (r && r.message ? r.message : String(r)), '', 0);
   });
 })();

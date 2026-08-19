@@ -579,11 +579,13 @@ function wireHome() {
   }
 
   // categories
-  $$('#catRow .cat').forEach((c) => c.onclick = () => {
-    hp.value = c.dataset.p;
-    hp.focus();
-    autosize(hp);
-    $('#homeSend').disabled = false;
+  $$('#catRow .cat').forEach((c) => {
+    c.onclick = () => {
+      hp.value = c.dataset.p;
+      hp.focus();
+      autosize(hp);
+      $('#homeSend').disabled = false;
+    };
   });
   const catRow = $('#catRow');
   const syncArrows = () => {

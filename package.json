@@ -1,13 +1,16 @@
 {
   "name": "replica",
   "version": "0.1.0",
-  "description": "A fully local, zero-dependency Replit-style AI workspace powered by Ollama",
+  "description": "A local-first, Replit-style AI workspace with no runtime dependencies",
   "private": true,
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=75 --test-coverage-functions=88",
+    "lint": "eslint .",
+    "check": "npm run lint && npm test"
   },
   "engines": {
     "node": ">=18.0.0"
@@ -20,5 +23,8 @@
     "replit",
     "workspace"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "eslint": "9.39.5"
+  }
 }
