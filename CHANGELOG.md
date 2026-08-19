@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+- Security: the workspace, the API, and previews now check the `Host` header
+  against the addresses Replica listens on, and reject a request whose `Origin`
+  is not Replica's own. That closes cross-site writes (a simple POST needs no
+  preflight, so CORS alone would not have stopped one) and DNS rebinding (an
+  attacker-controlled name pointed at `127.0.0.1` still arrives with their
+  hostname). `Origin: null` is refused too, which covers a hostile generated app
+  calling the API from its sandboxed preview. Published apps under `/apps/` stay
+  exempt so LAN sharing keeps working, and `REPLICA_ALLOWED_HOSTS` opts extra
+  hostnames in
+- The workspace frontend is now 17 ES modules under `public/js/` instead of one
+  2052-line file, loaded with `<script type="module">`, still with no build step.
+  Cross-module state assignment became `clearWorkspace()`, `resetRunState()`,
+  and `adoptRunState()`. `highlight.js` is a module rather than a `window`
+  global, which is what makes it testable
+- Tests: stub-binary coverage for the CLI providers (spawn flags, stdin prompt,
+  stdout mapping, aborts, timeouts, error paths) and for the pure frontend
+  modules, including the escaping that guards `innerHTML`. Coverage went from
+  89% to 97% of lines; `lib/providers/` went from about 46% to about 99%
+- The queue and NDJSON reader the CLI providers each had their own copy of now
+  live in `lib/providers/stream.js`
+- `REPLICA_CLAUDE_BIN_ARGS`, `REPLICA_GEMINI_BIN_ARGS`, and
+  `REPLICA_COPILOT_BIN_ARGS` place arguments before Replica's own, for a CLI
+  that cannot be executed directly
+- Tooling: ESLint with a flat config (the only dependency in the repo, and a
+  devDependency), plus coverage thresholds enforced by node itself. CI gained a
+  lint job and a coverage job; the test matrix still installs nothing
+
 - Bring-your-own model providers: alongside local Ollama, the agent can run on
   the already-authenticated `claude` CLI (Claude Opus/Sonnet/Haiku) with no API
   key, reusing your existing `claude login`. Gemini and Copilot CLIs are wired

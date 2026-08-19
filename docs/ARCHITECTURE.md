@@ -1,8 +1,9 @@
 # Architecture
 
-Replica is deliberately small: a zero-dependency Node.js server, a vanilla-JS
-frontend, and the Ollama HTTP API. This document describes the pieces, the agent
-streaming pipeline, and the design decisions behind them.
+Replica is deliberately small: a Node.js server with no runtime dependencies, a
+frontend of plain ES modules with no build step, and whichever model provider
+you point it at. This document describes the pieces, the agent streaming
+pipeline, and the design decisions behind them.
 
 ## System overview
 
@@ -10,34 +11,47 @@ streaming pipeline, and the design decisions behind them.
 flowchart TB
     subgraph Browser
         MP[Marketing page /]
-        WS[Workspace SPA /agent]
+        WS[Workspace /agent\npublic/js/ ES modules]
         IF[Preview iframe /preview/:id/]
     end
 
-    subgraph Server["Replica server (Node, no deps)"]
+    subgraph Server["Replica server (Node, no runtime deps)"]
+        SEC[lib/security.js\nhost + origin guards\npath safety · cmd allowlist]
         APP[lib/app.js\nrouting · static · previews]
         API[lib/routes.js\nJSON API + chat stream]
         AGENT[lib/agent.js\nprompt builder · stream parsers]
         STORE[lib/store.js\nproject folders + .replica state]
-        OLL[lib/ollama.js\nOllama client]
-        SEC[lib/security.js\npath safety · cmd allowlist]
+        PROV[lib/providers.js\nprovider registry]
+    end
+
+    subgraph Adapters["lib/providers/"]
+        OLL[lib/ollama.js\nOllama HTTP]
+        CC[claudeCli.js\nclaude CLI]
+        PC[plainCli.js\ngemini · copilot]
     end
 
     subgraph Machine["Your machine"]
         OLLAMA[Ollama daemon\nlocalhost:11434]
+        CLIS[CLIs you already\nlogged into]
         DISK[(projects/\nplain folders)]
     end
 
     MP --> APP
-    WS --> APP
-    IF --> APP
+    WS --> SEC
+    IF --> SEC
+    SEC --> APP
     APP --> API
     API --> AGENT
     API --> STORE
-    AGENT --> OLL
-    OLL <--> OLLAMA
-    STORE <--> DISK
+    API --> PROV
     API --> SEC
+    PROV --> OLL
+    PROV --> CC
+    PROV --> PC
+    OLL <--> OLLAMA
+    CC <--> CLIS
+    PC <--> CLIS
+    STORE <--> DISK
 ```
 
 **Module map**
@@ -48,10 +62,14 @@ flowchart TB
 | `lib/app.js` | `createApp()` factory: request routing, static assets, preview serving, request logs |
 | `lib/routes.js` | JSON API; the streaming `/chat` endpoint that orchestrates an agent turn |
 | `lib/agent.js` | The protocol prompt, per-turn system prompt (embeds live file contents), and two streaming parsers |
-| `lib/ollama.js` | Thin client: model listing, health, NDJSON chat stream as an async generator |
+| `lib/providers.js` | Provider registry: merged model catalog, per-provider health, one `chatStream()` for the rest of the app |
+| `lib/ollama.js` | Ollama client: model listing, health, NDJSON chat stream as an async generator |
+| `lib/providers/claudeCli.js` | The `claude` CLI in print mode, stripped of its own agent behaviour, normalised to Replica's event shape |
+| `lib/providers/plainCli.js` | CLIs that print plain text (Gemini, Copilot), built from a small spec |
+| `lib/providers/stream.js` | Shared plumbing: the queue bridging a child process to an async generator, and the NDJSON line reader |
 | `lib/store.js` | Projects as plain directories; metadata + chat history + checkpoints under `.replica/` |
 | `lib/proc.js` | Long-running project processes: spawn with a free `PORT`, readiness probe, log ring buffer, tree-kill |
-| `lib/security.js` | `safeJoin` traversal guard; console command allowlist |
+| `lib/security.js` | `safeJoin` traversal guard, console command allowlist, and the Host and Origin guards |
 | `lib/httpx.js`, `lib/log.js` | Request/response helpers, MIME table, leveled logging |
 
 ## An agent turn, end to end
@@ -193,6 +211,39 @@ Projects are the unit of everything: previews serve from the folder root, the
 console runs with it as cwd, deletion is `rm -rf` of the folder, and backup is
 "copy the folder".
 
+## The frontend
+
+`public/js/` is seventeen ES modules, no framework and no build step.
+`agent.html` loads `main.js` as a module; the browser resolves everything else.
+
+```
+public/js/
+  main.js        boot, sidebar, model catalog, view switching   ← entry
+  state.js       server-backed workspace state (profile, prefs, model)
+  dom.js         $, $$, el, ic, autosize
+  format.js      escaping, byte/time formatting, markdown subset
+  highlight.js   regex tokenizer for the editor
+  ui.js          toasts, menus, selects, dialogs
+  home.js  projects.js  security.js  integrations.js  settings.js  palette.js
+  ide.js   chat.js  editor.js  preview.js  run.js  console.js
+```
+
+Each module exports only what another module imports. State lives with the
+code that owns it: `run.js` holds the run state, `chat.js` holds the streaming
+flags, `state.js` holds the workspace. Where another module used to reach in
+and assign, there is now a named operation instead (`resetRunState()`,
+`clearWorkspace()`), because ES modules make cross-module assignment an error
+rather than a mystery.
+
+`format.js` and `highlight.js` are pure: no DOM, no network, no state. That is
+what lets `test/frontend.test.js` import them straight into Node and test the
+markdown renderer and the highlighter without a browser or a build. Both write
+strings into `innerHTML`, so escaping is tested explicitly.
+
+`public/js/package.json` contains only `{"type": "module"}`. It tells Node
+these `.js` files are ES modules when the test suite imports them; browsers
+ignore it.
+
 ## Running server apps
 
 Static projects are served straight from disk. For server apps, the Run button
@@ -222,10 +273,13 @@ server shutdown and on project deletion.
 - **Files written mid-stream.** Writing each file the moment its block completes
   (rather than at end of turn) gives the live "app assembling itself" preview
   and means an aborted turn still leaves useful work on disk.
-- **Vanilla-JS frontend.** ~1,300 lines total across three views. A framework
-  would double the repo size for no functional gain at this scale.
+- **Plain ES modules on the frontend.** No framework, and no build step either:
+  `agent.html` loads `public/js/main.js` as a module and the browser resolves
+  the rest. Editing a file and hitting refresh is the whole dev loop.
 - **Loopback binding by default.** Exposing an agent that writes files and runs
-  commands should be a deliberate act (`HOST=0.0.0.0`), not a default.
+  commands should be a deliberate act (`HOST=0.0.0.0`), not a default. The Host
+  and Origin guards in `lib/security.js` mean a page on another origin cannot
+  reach the API even though the browser will happily send it requests.
 
 ## Failure modes and handling
 
