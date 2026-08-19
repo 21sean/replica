@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-08-19
 
 - Security: the workspace, the API, and previews now check the `Host` header
   against the addresses Replica listens on, and reject a request whose `Origin`
