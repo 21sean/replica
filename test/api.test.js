@@ -410,3 +410,69 @@ test('unknown API routes return JSON 404', async () => {
   assert.equal(r.status, 404);
   assert.ok(r.body.error);
 });
+
+// --- browser-origin guards, end to end ---------------------------------------
+
+/** Raw request so we can forge Host, which fetch() will not let us set. */
+function raw(method, p, headers = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      { host: '127.0.0.1', port: app.address().port, path: p, method, headers },
+      (res) => {
+        let body = '';
+        res.on('data', (c) => { body += c; });
+        res.on('end', () => resolve({ status: res.statusCode, body }));
+      },
+    );
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+test('a rebound hostname cannot reach the api', async () => {
+  const res = await raw('GET', '/api/projects', { Host: 'attacker.example' });
+  assert.equal(res.status, 403);
+  assert.match(res.body, /Host header/);
+});
+
+test('a rebound hostname cannot reach the workspace or previews', async () => {
+  assert.equal((await raw('GET', '/agent', { Host: 'attacker.example' })).status, 403);
+  assert.equal((await raw('GET', '/preview/anything/', { Host: 'attacker.example' })).status, 403);
+});
+
+test('a cross-site page cannot create a project', async () => {
+  const before = (await json('GET', '/api/projects')).body.projects.length;
+  const res = await raw('POST', '/api/projects', {
+    Host: `127.0.0.1:${app.address().port}`,
+    Origin: 'https://evil.example',
+    // text/plain keeps it a "simple" request, so no preflight protects us
+    'Content-Type': 'text/plain',
+    'Content-Length': '0',
+  });
+  assert.equal(res.status, 403);
+  assert.equal((await json('GET', '/api/projects')).body.projects.length, before);
+});
+
+test('a sandboxed preview cannot call the api back', async () => {
+  const res = await raw('POST', '/api/projects', {
+    Host: `127.0.0.1:${app.address().port}`,
+    Origin: 'null',
+    'Content-Length': '0',
+  });
+  assert.equal(res.status, 403);
+});
+
+test('the marketing page and published apps ignore the host guard', async () => {
+  assert.equal((await raw('GET', '/', { Host: 'my-laptop.local' })).status, 200);
+  // 404 rather than 403: routed normally, then found unpublished
+  assert.equal((await raw('GET', '/apps/nope/', { Host: 'my-laptop.local' })).status, 404);
+});
+
+test('the workspace own origin is still accepted', async () => {
+  const port = app.address().port;
+  const res = await raw('GET', '/api/health', {
+    Host: `127.0.0.1:${port}`,
+    Origin: `http://127.0.0.1:${port}`,
+  });
+  assert.equal(res.status, 200);
+});

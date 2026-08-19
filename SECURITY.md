@@ -19,6 +19,17 @@ below are defense-in-depth for that scenario, not multi-tenant isolation.
   (`;`, `&`, `|`, `<`, `>`, backticks, `$(`, newlines) and null bytes are
   rejected outright, so an allowlisted prefix cannot chain into arbitrary
   commands.
+- **Pinned Host header.** The workspace, the API, and previews only answer to
+  the names Replica listens on (loopback by default, plus anything in
+  `REPLICA_ALLOWED_HOSTS`). A request arriving as `Host: evil.example` is
+  refused, which is what makes DNS rebinding fail: an attacker can point their
+  domain at `127.0.0.1`, but the request still carries their hostname.
+- **Origin checks on the control surface.** Browsers send some cross-site POSTs
+  without a preflight, so CORS alone would not stop the write from landing.
+  Replica refuses any request to `/api/`, `/agent`, or `/preview/` whose `Origin` is
+  not its own, so a site you happen to have open cannot create projects, write
+  files, or run commands behind your back. `Origin: null`, which is what a
+  sandboxed preview iframe sends, is refused too.
 - **Sandboxed previews.** Generated apps render in an iframe with a `sandbox`
   attribute; preview responses are served `Cache-Control: no-store` with
   `X-Content-Type-Options: nosniff`.
@@ -35,14 +46,19 @@ Be aware of these before changing the defaults:
   determined attacker who can already write project files. Treat generated code
   the way you'd treat code from any untrusted source: read it before running it
   outside the sandboxed preview.
-- **Previews share the server's origin.** A generated app's JavaScript runs
-  sandboxed but same-origin, so a hostile generated app could call the local
-  API. If that matters to you, review generated code before opening previews,
-  or run Replica under a separate OS user.
-- **`HOST=0.0.0.0` exposes everything.** Anyone who can reach the port can
-  create projects, run allowlisted commands, and open published apps under
-  `/apps/`. Only expose Replica on networks where you trust every device,
-  ideally behind an authenticating reverse proxy.
+- **Previews are served from the same origin.** Generated apps live under
+  `/preview/`, which shares an origin with the workspace. The sandbox attribute
+  gives them an opaque origin, so their calls to the API arrive as
+  `Origin: null` and are refused. That is a guard, not isolation: read
+  generated code before running it outside the preview, or run Replica under a
+  separate OS user if the distinction matters to you.
+- **There is no authentication.** Replica assumes one user on one machine.
+  Anyone who can reach the port under an allowed hostname has the same
+  authority you do. `HOST=0.0.0.0` publishes apps under `/apps/` to your
+  network; reaching the workspace itself from another machine additionally
+  needs that address in `REPLICA_ALLOWED_HOSTS`, and you should only add it on
+  a network where you trust every device, ideally behind an authenticating
+  reverse proxy.
 
 ## Reporting
 
