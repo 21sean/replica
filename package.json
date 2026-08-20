@@ -1,6 +1,6 @@
 {
   "name": "replica",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A local-first, Replit-style AI workspace with no runtime dependencies",
   "private": true,
   "main": "server.js",

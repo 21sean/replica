@@ -33,6 +33,23 @@ export function toast(title, desc = '', kind = 'info') {
   setTimeout(() => { t.classList.add('leaving'); setTimeout(() => t.remove(), 220); }, 4000);
 }
 
+export function makeCopyAction(text) {
+  const row = el(`<div class="turn-actions">
+    <button class="turn-copy" title="Copy response">${ic('copy')}<span>Copy response</span></button>
+  </div>`);
+  const button = $('button', row);
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      button.innerHTML = `${ic('check')}<span>Copied</span>`;
+      setTimeout(() => { button.innerHTML = `${ic('copy')}<span>Copy response</span>`; }, 1400);
+    } catch (e) {
+      toast('Copy failed', e.message, 'warn');
+    }
+  };
+  return row;
+}
+
 export let menuState = null;
 function closeMenu() {
   if (!menuState) return;

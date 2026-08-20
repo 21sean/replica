@@ -10,7 +10,7 @@ import { modelOptions, showView } from './main.js';
 import { refreshPreview, wirePreviewErrors } from './preview.js';
 import { adoptRunState, resetRunState, runPollTimer, schedRunPoll, setRunUI, startRun, stopRun } from './run.js';
 import { CON_HINT, store } from './state.js';
-import { confirmDialog, makeSelect, toast } from './ui.js';
+import { confirmDialog, makeCopyAction, makeSelect, toast } from './ui.js';
 
 export let current = null;           // open project meta
 
@@ -121,9 +121,10 @@ function renderHistoryTurn(content, turnId) {
     else if (r) ops.push({ path: r[1], run: true, code: parseInt(r[2], 10) });
     else if (line !== '(interrupted)') narr.push(line);
   }
-  if (narr.join('').trim()) {
+  const narration = narr.join('\n').trim();
+  if (narration) {
     const n = el('<div class="turn-narration"></div>');
-    n.innerHTML = mdToHtml(narr.join('\n').trim());
+    n.innerHTML = mdToHtml(narration);
     turn.appendChild(n);
   }
   if (ops.length) {
@@ -141,6 +142,7 @@ function renderHistoryTurn(content, turnId) {
     }
     turn.appendChild(wrap);
   }
+  if (narration) turn.appendChild(makeCopyAction(narration));
   if (turnId) turn.appendChild(makeRestoreRow(turnId));
   $('#chatScroll').appendChild(turn);
 }

@@ -48,6 +48,12 @@ Create a project. `files` is optional (used by import).
 
 Returns `201` with the project metadata. Ids are slugs: `my-app-3f2a`.
 
+### `POST /api/projects/:id/duplicate`
+
+Create an unpublished copy with a fresh chat and checkpoint history. Project
+files, the description, and the saved run command are copied. Returns `201`
+with the new project metadata.
+
 ### `PATCH /api/projects/:id` — update `name` / `description` / `runCommand` / `published`.
 ### `DELETE /api/projects/:id` — delete the project folder permanently (stops its process first).
 

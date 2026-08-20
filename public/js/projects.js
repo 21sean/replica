@@ -32,6 +32,7 @@ function projectMenuItems(p) {
   return [
     { label: 'Open in workspace', icon: 'code', onClick: () => openProjectById(p.id) },
     { label: 'Open preview in new tab', icon: 'ext', onClick: () => window.open(`/preview/${p.id}/`, '_blank') },
+    { label: 'Duplicate project', icon: 'copy', onClick: () => duplicateProject(p) },
     { type: 'sep' },
     isPublished(p.id)
       ? { label: 'Unpublish', icon: 'globe', onClick: async () => { if (await setPublished(p.id, false)) { toast('Unpublished', `${p.name} no longer has a public URL.`); renderProjects(); renderPublished(); renderSecurity(); } } }
@@ -69,6 +70,18 @@ function renderProjects() {
     grid.appendChild(el(`<div class="empty" style="grid-column:1/-1">
       <div class="empty-ic">${ic('search')}</div><h3>No matches</h3>
       <p>No project matches that search.</p></div>`));
+  }
+}
+
+async function duplicateProject(p) {
+  try {
+    const r = await fetch(`/api/projects/${p.id}/duplicate`, { method: 'POST' });
+    const copy = await r.json();
+    if (!r.ok || copy.error) return toast('Duplicate failed', copy.error || `HTTP ${r.status}`, 'warn');
+    toast('Project duplicated', `${copy.name} is ready to edit.`, 'ok');
+    await refreshProjects();
+  } catch (e) {
+    toast('Duplicate failed', e.message, 'warn');
   }
 }
 

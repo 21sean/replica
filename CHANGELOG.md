@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 - 2026-08-20
+
+- Projects can be duplicated from the project menu. The copy keeps the source
+  files, description, and run command, while starting unpublished with fresh
+  chat and checkpoint history.
+- Completed agent responses now have a one-click copy action in both live turns
+  and restored conversation history.
+- The README is now a shorter product overview with a clearer quick start,
+  focused feature list, workspace tour, and links to deeper technical docs.
+
 ## 0.2.0 - 2026-08-19
 
 - Security: the workspace, the API, and previews now check the `Host` header

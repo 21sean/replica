@@ -188,6 +188,36 @@ test('file editing round-trip and traversal rejection', async () => {
   assert.equal(del.status, 200);
 });
 
+test('project duplication copies files but starts with fresh local state', async () => {
+  const { body: meta } = await json('POST', '/api/projects', {
+    name: 'Starter App',
+    description: 'A reusable starting point',
+  });
+  await json('PUT', `/api/projects/${meta.id}/file?path=src/index.js`, { content: 'console.log("copy me");' });
+  await json('PATCH', `/api/projects/${meta.id}`, { runCommand: 'node src/index.js', published: true });
+  fs.writeFileSync(
+    path.join(projectsDir, meta.id, '.replica', 'chat.json'),
+    JSON.stringify([{ role: 'user', content: 'private conversation' }]),
+  );
+
+  const duplicated = await json('POST', `/api/projects/${meta.id}/duplicate`);
+  assert.equal(duplicated.status, 201);
+  assert.notEqual(duplicated.body.id, meta.id);
+  assert.equal(duplicated.body.name, 'Starter App copy');
+  assert.equal(duplicated.body.description, 'A reusable starting point');
+  assert.equal(duplicated.body.runCommand, 'node src/index.js');
+  assert.equal(duplicated.body.published, false);
+
+  const files = await json('GET', `/api/projects/${duplicated.body.id}/files`);
+  assert.deepEqual(files.body.chat, []);
+  assert.equal(files.body.files.length, 1);
+  assert.equal(files.body.files[0].path, 'src/index.js');
+  assert.equal(
+    fs.readFileSync(path.join(projectsDir, duplicated.body.id, 'src', 'index.js'), 'utf8'),
+    'console.log("copy me");',
+  );
+});
+
 async function runChatTurn(id, message = 'build it') {
   const r = await fetch(`${base}/api/projects/${id}/chat`, {
     method: 'POST',

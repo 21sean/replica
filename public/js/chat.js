@@ -8,6 +8,7 @@ import { activateTab, addUserMsg, current, isCodeTabActive, makeRestoreRow, scro
 import { modelLabel, models } from './main.js';
 import { refreshPreview, schedulePreview } from './preview.js';
 import { store } from './state.js';
+import { makeCopyAction } from './ui.js';
 
 export let streaming = false;
 export let streamAbort = null;
@@ -39,6 +40,7 @@ export async function sendChat(presetText) {
 
   let thinkEl = null, thinkBody = null, thinkStart = 0;
   let narrEl = null, narrRaw = '';
+  let responseText = '';
   const opEls = new Map();
   let filesTouched = false;
   const showThinking = store.prefs.showThinking;
@@ -165,6 +167,7 @@ export async function sendChat(presetText) {
       case 'token':
         ensureNarr();
         narrRaw += ev.text;
+        responseText += ev.text;
         narrEl.innerHTML = mdToHtml(narrRaw);
         break;
       case 'fileStart':
@@ -214,6 +217,7 @@ export async function sendChat(presetText) {
         break;
       case 'done':
         closeThink();
+        if (responseText.trim()) turn.appendChild(makeCopyAction(responseText.trim()));
         if (ev.turn) turn.appendChild(makeRestoreRow(ev.turn));
         break;
     }
