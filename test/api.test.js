@@ -13,6 +13,7 @@ const http = require('http');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { strFromU8, unzipSync } = require('fflate');
 
 let base;          // http://127.0.0.1:<port>
 let app;
@@ -216,6 +217,28 @@ test('project duplication copies files but starts with fresh local state', async
     fs.readFileSync(path.join(projectsDir, duplicated.body.id, 'src', 'index.js'), 'utf8'),
     'console.log("copy me");',
   );
+});
+
+test('project archive downloads a portable ZIP without Replica internals', async () => {
+  const { body: meta } = await json('POST', '/api/projects', {
+    name: 'Portable App',
+    files: [
+      { path: 'index.html', content: '<h1>Portable</h1>' },
+      { path: 'src/app.js', content: 'console.log("portable");' },
+    ],
+  });
+  await json('PUT', `/api/projects/${meta.id}/file?path=node_modules/ignored.js`, { content: 'do not export' });
+
+  const response = await fetch(`${base}/api/projects/${meta.id}/archive.zip`);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'application/zip');
+  assert.match(response.headers.get('content-disposition'), new RegExp(`${meta.id}\\.zip`));
+
+  const entries = unzipSync(new Uint8Array(await response.arrayBuffer()));
+  assert.deepEqual(Object.keys(entries), ['index.html', 'src/app.js']);
+  assert.equal(strFromU8(entries['index.html']), '<h1>Portable</h1>');
+  assert.equal(strFromU8(entries['src/app.js']), 'console.log("portable");');
+  assert.ok(!Object.keys(entries).some((name) => name.startsWith('.replica/') || name.startsWith('node_modules/')));
 });
 
 async function runChatTurn(id, message = 'build it') {

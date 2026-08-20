@@ -1,9 +1,9 @@
 # Architecture
 
-Replica is deliberately small: a Node.js server with no runtime dependencies, a
-frontend of plain ES modules with no build step, and whichever model provider
-you point it at. This document describes the pieces, the agent streaming
-pipeline, and the design decisions behind them.
+Replica is deliberately small: a Node.js server with one focused runtime
+dependency, a frontend of plain ES modules with no build step, and whichever
+model provider you point it at. This document describes the pieces, the agent
+streaming pipeline, and the design decisions behind them.
 
 ## System overview
 
@@ -15,7 +15,7 @@ flowchart TB
         IF[Preview iframe /preview/:id/]
     end
 
-    subgraph Server["Replica server (Node, no runtime deps)"]
+    subgraph Server["Replica server (Node + fflate)"]
         SEC[lib/security.js\nhost + origin guards\npath safety · cmd allowlist]
         APP[lib/app.js\nrouting · static · previews]
         API[lib/routes.js\nJSON API + chat stream]
@@ -263,10 +263,11 @@ server shutdown and on project deletion.
 
 ## Design decisions
 
-- **Zero dependencies, on purpose.** The target audience runs this next to a
-  20 GB model file; a 200 MB `node_modules` for an HTTP server is absurd. Node's
-  standard library covers everything needed, including `fetch` and the test
-  runner. It also means no supply-chain surface and no install step.
+- **A small dependency budget, on purpose.** The target audience runs this next
+  to a 20 GB model file; a 200 MB `node_modules` for an HTTP server is absurd.
+  Node and browser APIs cover almost everything. The exception is `fflate`, a
+  focused package that creates portable ZIP exports without a large dependency
+  tree or a hand-rolled archive implementation.
 - **NDJSON over WebSockets/SSE.** The chat stream is a plain chunked HTTP
   response of JSON lines. `fetch` + `ReadableStream` consumes it in ~15 lines of
   client code, it proxies cleanly, and there's no connection state to manage.

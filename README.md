@@ -18,7 +18,7 @@
   <a href="https://github.com/21sean/replica/actions/workflows/ci.yml"><img src="https://github.com/21sean/replica/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Node.js-18%2B-339933?logo=nodedotjs&logoColor=white" alt="Node.js 18 or newer">
-  <img src="https://img.shields.io/badge/runtime_dependencies-0-F26207" alt="Zero runtime dependencies">
+  <img src="https://img.shields.io/badge/runtime_dependency-fflate-F26207" alt="One small runtime dependency: fflate">
 </p>
 
 ![Replica building and repairing an app in the workspace](docs/screenshots/workspace.png)
@@ -41,8 +41,8 @@ the same window with chat, preview, code, and console tools.
   restored from the conversation.
 - **Provider choice.** Use Ollama, Claude CLI, Gemini CLI, or Copilot CLI. CLI
   providers reuse their existing local login.
-- **No runtime dependency tree.** The server and browser app use Node and web
-  platform APIs directly.
+- **Small dependency footprint.** One 8 kB library powers portable ZIP exports;
+  the rest uses Node and web platform APIs directly.
 
 ## Quick start
 
@@ -54,7 +54,8 @@ You need [Node.js 18+](https://nodejs.org/) and at least one model provider.
 ollama pull qwen3.6:35b-a3b-q4_K_M
 git clone https://github.com/21sean/replica.git
 cd replica
-node server.js
+npm install
+npm start
 ```
 
 Any Ollama chat model works. Larger coding models generally produce better
@@ -69,7 +70,8 @@ to be pasted into Replica.
 ```bash
 git clone https://github.com/21sean/replica.git
 cd replica
-node server.js
+npm install
+npm start
 ```
 
 Open **http://127.0.0.1:4747/agent** and describe what you want to build.
@@ -86,7 +88,8 @@ Open **http://127.0.0.1:4747/agent** and describe what you want to build.
   server with the Run button.
 - **Code:** browse, edit, create, and delete files with syntax highlighting.
 - **Console:** run allowlisted local commands inside the current project.
-- **Projects:** search, rename, duplicate, publish, or delete local projects.
+- **Projects:** search, rename, duplicate, download as ZIP, publish, or delete
+  local projects.
 - **Checkpoints:** restore the files from any previous agent turn.
 - **Publishing:** give an app a stable `/apps/<project>/` URL on the same
   machine or local network.
@@ -150,7 +153,7 @@ publishing, provider adapters, security guards, and frontend formatters. CI runs
 on Linux, Windows, and macOS with Node 20 and 22.
 
 Replica deliberately stays small: vanilla JavaScript in the browser, CommonJS
-on the server, no frontend build step, and no runtime packages.
+on the server, no frontend build step, and one focused runtime package.
 
 ## Security
 

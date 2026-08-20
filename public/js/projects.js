@@ -33,6 +33,7 @@ function projectMenuItems(p) {
     { label: 'Open in workspace', icon: 'code', onClick: () => openProjectById(p.id) },
     { label: 'Open preview in new tab', icon: 'ext', onClick: () => window.open(`/preview/${p.id}/`, '_blank') },
     { label: 'Duplicate project', icon: 'copy', onClick: () => duplicateProject(p) },
+    { label: 'Download ZIP', icon: 'import', onClick: () => downloadProject(p) },
     { type: 'sep' },
     isPublished(p.id)
       ? { label: 'Unpublish', icon: 'globe', onClick: async () => { if (await setPublished(p.id, false)) { toast('Unpublished', `${p.name} no longer has a public URL.`); renderProjects(); renderPublished(); renderSecurity(); } } }
@@ -71,6 +72,16 @@ function renderProjects() {
       <div class="empty-ic">${ic('search')}</div><h3>No matches</h3>
       <p>No project matches that search.</p></div>`));
   }
+}
+
+function downloadProject(p) {
+  const link = document.createElement('a');
+  link.href = `/api/projects/${p.id}/archive.zip`;
+  link.download = `${p.id}.zip`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  toast('ZIP export started', `${p.name} is being packaged for download.`, 'ok');
 }
 
 async function duplicateProject(p) {

@@ -1,7 +1,7 @@
 {
   "name": "replica",
   "version": "0.3.0",
-  "description": "A local-first, Replit-style AI workspace with no runtime dependencies",
+  "description": "A local-first, Replit-style AI workspace for Ollama and authenticated AI CLIs",
   "private": true,
   "main": "server.js",
   "scripts": {
@@ -26,5 +26,8 @@
   "license": "MIT",
   "devDependencies": {
     "eslint": "9.39.5"
+  },
+  "dependencies": {
+    "fflate": "^0.8.3"
   }
 }

@@ -5,10 +5,10 @@ and legibility: the whole backend should stay readable in one sitting.
 
 ## Ground rules
 
-- **Zero runtime dependencies.** This is the project's core constraint. If a
-  feature needs an npm package, the feature changes, not the constraint.
-  Dev-time tooling is also stdlib-only today (`node --test`); keep it that way
-  unless there's a very strong reason.
+- **Small dependency budget.** Prefer Node and web platform APIs. A runtime
+  package must be focused, maintained, and materially better than a local
+  implementation; `fflate` is the current example, powering portable ZIP
+  exports without pulling in a dependency tree.
 - **Node 18+ compatibility.** Use nothing newer than what Node 18 ships.
 - **Vanilla frontend.** No frameworks, no build step. `public/` is served as-is.
 

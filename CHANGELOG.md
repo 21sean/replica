@@ -2,6 +2,9 @@
 
 ## 0.3.0 - 2026-08-20
 
+- Projects can be downloaded as portable ZIP archives from the project menu.
+  Exports use the focused `fflate` package and exclude Replica state, dependency
+  folders, and git history.
 - Projects can be duplicated from the project menu. The copy keeps the source
   files, description, and run command, while starting unpublished with fresh
   chat and checkpoint history.

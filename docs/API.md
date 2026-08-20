@@ -48,6 +48,12 @@ Create a project. `files` is optional (used by import).
 
 Returns `201` with the project metadata. Ids are slugs: `my-app-3f2a`.
 
+### `GET /api/projects/:id/archive.zip`
+
+Download the project files as a ZIP archive. Replica's `.replica/` state,
+`node_modules/`, `.git/`, and `__pycache__/` directories are excluded. Exports
+are limited to 100 MB of source files.
+
 ### `POST /api/projects/:id/duplicate`
 
 Create an unpublished copy with a fresh chat and checkpoint history. Project
